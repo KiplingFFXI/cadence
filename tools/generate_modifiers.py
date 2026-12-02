@@ -13,8 +13,9 @@ import subprocess
 from pathlib import Path
 
 from source_parity import GitSource, check_guards
+import source_yaml
 
-REF = 'ed41f351f63b24e015059c5a58f1c29eb3f198ac'
+REF = 'bad97fd68132cbece5083f75a51b892dc6915b28'
 MODS = {71: 'mp_heal', 72: 'hp_heal', 73: 'store_tp', 173: 'martial_arts',
         259: 'dual_wield', 295: 'clear_mind', 380: 'delay_percent', 488: 'inhibit_tp',
         167: 'haste_magic', 171: 'delay_flat', 217: 'twohand_haste_ability', 383: 'haste_ability', 384: 'haste_gear', 906: 'desperate_blows',
@@ -45,7 +46,6 @@ SQL_COLUMNS = {
                    'mpCost', 'castTime', 'recastTime', 'message', 'magicBurstMessage', 'animation', 'animationTime',
                    'AOE', 'base', 'multiplier', 'CE', 'VE', 'requirements', 'spell_range', 'radius', 'content_tag',
                    'status_effect', 'status_effect_tier'),
-    'traits': ('traitid', 'name', 'job', 'level', 'rank', 'modifier', 'value', 'content_tag', 'meritid'),
 }
 
 
@@ -91,6 +91,20 @@ def sql_rows(read, path):
 def display_name(value):
     return ' '.join(word.upper() if word.lower() in ('hp', 'mp', 'tp') else word.title()
                     for word in value.replace('_', ' ').split())
+
+
+def eligible_traits(rows):
+    result = []
+    for row in rows:
+        if row['level'] > 75 or (row['content'] or 'NULL').upper() not in ERA_TAGS:
+            continue
+        mods = {mod: value for mod, value in row['mods'].items() if mod in MODS}
+        if not mods:
+            continue
+        if row['merit'] is not None and any(mods.values()):
+            raise RuntimeError('Source review required for merit-gated trait bonus: ' + str(row['trait']))
+        result.append({**{key: row[key] for key in ('job', 'trait', 'rank', 'level')}, 'mods': mods})
+    return sorted(result, key=lambda row: (row['job'], row['trait'], row['rank']))
 
 
 def food_modifiers(text, mod_by_name, races):
@@ -184,17 +198,9 @@ def generate(server, ref=REF):
             item(int(r[0]))['latents'].append({'mod': int(r[1]), 'value': int(r[2]),
                                               'condition': int(r[3]), 'param': int(r[4])})
 
-    traits, trait_names = {}, {}
-    for r in rows('sql/traits.sql'):
-        trait_names[int(r[0])] = display_name(r[1])
-        # Active era SQL removes the modern native Desperate Blows bonus.
-        if r[1] == 'desperate blows':
-            r[3], r[6], r[8] = '75', '0', '2502'
-        if int(r[5]) in MODS and r[7] in ERA_TAGS and int(r[3]) <= 75:
-            key = (int(r[2]), int(r[0]), int(r[4]))
-            trait = traits.setdefault(key, {'job': key[0], 'trait': key[1], 'rank': key[2],
-                                            'level': int(r[3]), 'mods': {}})
-            trait['mods'][int(r[5])] = int(r[6])
+    trait_rows, trait_names = source_yaml.job_traits(snapshot)
+    traits = eligible_traits(trait_rows)
+    trait_names = {id: display_name(name) for id, name in trait_names.items()}
     blue_traits = {}
     for r in rows('sql/blue_traits.sql'):
         if int(r[3]) in MODS and r[6] == '0':
@@ -329,7 +335,6 @@ def generate(server, ref=REF):
                  'scripts/effects/haste.lua', 'scripts/effects/slow.lua', 'scripts/effects/elegy.lua',
                  'scripts/effects/march.lua', 'scripts/effects/regen.lua', 'scripts/effects/refresh.lua'):
         source(path)
-    import source_yaml
     weaponskills = {row['id']: name for name, row in source_yaml.weapon_skills(snapshot).items()}
     relic_effects = {}
     for match in re.finditer(r'^    \[(\d+)\]\s*= \{ mods = \{ (.*?) \}, duration = getTier1RelicDuration',
@@ -393,7 +398,7 @@ def generate(server, ref=REF):
         'zone_regions': dict(sorted(zone_regions.items())), 'zone_assault': zone_assault, 'zone_dynamis': zone_dynamis,
         'merit_ids': {'store_tp': 0x444, 'desperate_blows': 0x9C6, 'ikishoten': 0xAC4, 'double_attack': 0x188},
         'items': dict(sorted(items.items())), 'levels': dict(sorted(levels.items())),
-        'traits': [traits[k] for k in sorted(traits)], 'blue_traits': [blue_traits[k] for k in sorted(blue_traits)],
+        'traits': traits, 'blue_traits': [blue_traits[k] for k in sorted(blue_traits)],
         'blue_spells': dict(sorted(blue_spells.items())), 'valid_blue_spells': valid_blue_spells, 'augments': dict(sorted(augments.items())),
         'augment_ids': dict(sorted(augment_ids.items())), 'foods': dict(sorted(foods.items())),
         'activated_items': dict(sorted(activated.items())), 'sets': sets, 'relic_aftermath': relic_aftermath,

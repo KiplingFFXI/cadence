@@ -113,9 +113,13 @@ do
     p.buffs[effects.last_resort] = true;
     p.merits[data.merit_ids.desperate_blows] = 3;
     local r = modifiers.calculate(p);
-    check('era Desperate Blows adds onlythree500 merits', r.desperate_blows == 0 and r.twohand_haste_ability == 1500 and r.delay_known);
+    check('Desperate Blows adds native haste and three merits once', r.desperate_blows == 500 and r.twohand_haste_ability == 2000 and r.delay_known);
     p.main_level = 30;
-    check('modern native Desperate Blows is removed by eraSQL', modifiers.calculate(p).twohand_haste_ability == 0);
+    check('Desperate Blows below 75 keeps native haste without merits', modifiers.calculate(p).twohand_haste_ability == 500);
+    p.main_level = 14;
+    check('Desperate Blows is unavailable below 15', modifiers.calculate(p).twohand_haste_ability == 0);
+    p.main_job, p.main_level, p.sub_job, p.sub_level = 1, 75, 8, 15;
+    check('DRK subjob supplies native Desperate Blows without main-job merits', modifiers.calculate(p).twohand_haste_ability == 500);
     p = player();
     p.buffs[effects.spirit_surge] = true;
     r = modifiers.calculate(p);

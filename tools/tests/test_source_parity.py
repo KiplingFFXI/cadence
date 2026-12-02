@@ -174,7 +174,8 @@ class SourceParityTests(unittest.TestCase):
             'src/map/ai/states/weaponskill_state.cpp': ('m_finishTime     = tick + delay;', 'm_finishTime     = tick + delay + 1s;'),
             'src/map/action/interrupts.cpp': ('void MagicParalyzed(CBattleEntity* PEntity, CSpell* PSpell, const CBattleEntity* PTarget)\n{',
                                             'void MagicParalyzed(CBattleEntity* PEntity, CSpell* PSpell, const CBattleEntity* PTarget)\n{\n    PEntity->PAI->Reset();'),
-            'src/map/enums/msg_basic.h': ('IsParalyzed2                    = 84', 'IsParalyzed2                    = 85'),
+            'data/enums/msg_basic.yaml': ('is_paralyzed_2:                                                                    84',
+                                          'is_paralyzed_2:                                                                    85'),
             'src/map/enums/action/category.h': ('MagicFinish    = 4', 'MagicFinish    = 5'),
             'modules/era/data/weapon_skills.yaml': ('{level: 10}', '{level: 10, animation: 50}'),
         }

@@ -80,3 +80,58 @@ def weapon_skills(source):
             raise RuntimeError('Source review required for duplicate weapon skill ID: ' + str(row['id']))
         ids.add(row['id'])
     return rows
+
+
+def job_traits(source):
+    """Decode job/rank records like the traits dataset loader, before content filtering."""
+    traits = dataset(source, 'traits')
+    jobs = read(source, 'data/enums/job.yaml')['values']
+    mods = read(source, 'data/enums/mod.yaml')['values']
+    content = read(source, 'data/enums/content.yaml')['values']
+    records, names = [], {}
+    for name, trait in traits.items():
+        if (not isinstance(name, str) or not isinstance(trait, dict) or
+                set(trait) - {'id', 'merit', 'ranks', 'jobs'} or
+                type(trait.get('id')) is not int or not 0 <= trait['id'] < 144):
+            raise RuntimeError('Source review required for trait row: ' + str(name))
+        if trait['id'] in names:
+            raise RuntimeError('Source review required for duplicate trait ID: ' + str(trait['id']))
+        names[trait['id']] = name
+        merit = trait.get('merit')
+        if merit is not None and (not isinstance(merit, str) or not merit):
+            raise RuntimeError('Source review required for trait merit: ' + name)
+        if merit == 'none':
+            merit = None
+        ranks = trait.get('ranks', {})
+        trait_jobs = trait.get('jobs', {})
+        if not isinstance(ranks, dict) or not isinstance(trait_jobs, dict):
+            raise RuntimeError('Source review required for trait ranks or jobs: ' + name)
+        resolved_ranks = {}
+        for rank, bonuses in ranks.items():
+            if (type(rank) is not int or not 0 <= rank <= 255 or not isinstance(bonuses, dict) or
+                    any(mod not in mods or type(value) is not int or not -32768 <= value <= 32767
+                        for mod, value in bonuses.items())):
+                raise RuntimeError('Source review required for trait rank modifiers: ' + name)
+            resolved_ranks[rank] = {mods[mod]: value for mod, value in bonuses.items()}
+        used_ranks = set()
+        for job, job_ranks in trait_jobs.items():
+            if job not in jobs or jobs[job] == 0 or not isinstance(job_ranks, dict):
+                raise RuntimeError('Source review required for trait job: ' + name)
+            for rank, entry in job_ranks.items():
+                if (type(rank) is not int or not 0 <= rank <= 255 or
+                        ('ranks' in trait and rank not in ranks)):
+                    raise RuntimeError('Source review required for trait job rank: ' + name)
+                if type(entry) is int:
+                    entry = {'level': entry}
+                if (not isinstance(entry, dict) or set(entry) - {'level', 'content'} or
+                        type(entry.get('level')) is not int or not 1 <= entry['level'] <= 99 or
+                        (entry.get('content') is not None and
+                         (not isinstance(entry['content'], str) or entry['content'] not in content))):
+                    raise RuntimeError('Source review required for trait level or content: ' + name)
+                used_ranks.add(rank)
+                records.append({'job': jobs[job], 'trait': trait['id'], 'rank': rank,
+                                'level': entry['level'], 'content': None if entry.get('content') == 'none' else entry.get('content'), 'merit': merit,
+                                'mods': resolved_ranks.get(rank, {})})
+        if set(ranks) - used_ranks:
+            raise RuntimeError('Source review required for unused trait rank: ' + name)
+    return records, names

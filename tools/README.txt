@@ -133,6 +133,9 @@ Modifier data
 
 The generator reads Phoenix git objects at the commit named by REF and writes
 cadence\data\phoenix_modifiers.lua. It does not fetch, check out, or change the server.
+Job traits come from traits.yaml and the data patches loaded in modules/init.txt. Each eligible rank keeps
+its job, level and modifiers. An era patch in an unlisted data folder does not apply. Changes to the trait
+dataset, its loader or its enum definitions require review before a refresh can accept them.
 The output includes source hashes and a TOAU level-75 profile. Later-era data stays
 separate from eligible traits and item rules. Level eligibility alone is not proof
 that an item is obtainable on Phoenix. Review source and configuration changes before
@@ -234,7 +237,7 @@ Changes to the calculation rules, module loading, parser assumptions or unsuppor
 review. The helper never replaces guard hashes just to accept changed mechanics.
 
 Automatic updates are limited to supported INSERT rows in the known base SQL files: item_basic, item_equipment,
-item_mods, item_latents, traits, blue_traits, spell_list, blue_spell_list, blue_spell_mods, augments and item_usable. SQL schema
+item_mods, item_latents, blue_traits, spell_list, blue_spell_list, blue_spell_mods, augments and item_usable. SQL schema
 changes need review. Changed imported Lua, including food and equipment-set scripts, also needs review. Any
 code or data change in an enabled module stops the refresh, even if that module does not name a tracked
 modifier. The workflow does not automatically accept every kind of Phoenix data change.

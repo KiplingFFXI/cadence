@@ -25,7 +25,7 @@ DATA_FILES = ('cadence/data/phoenix_modifiers.lua', 'cadence/data/phoenix_effect
 UPDATE_FILES = (*DATA_FILES, 'tools/generate_modifiers.py', 'tools/source_guards.json',
                 'cadence/cadence.lua', 'CHANGELOG.md')
 SQL_DATA = frozenset('sql/' + name + '.sql' for name in (
-    'item_basic', 'item_equipment', 'item_mods', 'item_latents', 'traits', 'blue_traits',
+    'item_basic', 'item_equipment', 'item_mods', 'item_latents', 'blue_traits',
     'spell_list', 'blue_spell_list', 'blue_spell_mods', 'augments', 'item_usable'))
 
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+Updated the bundled Phoenix data to the latest live revision, including job traits and Last Resort attack-speed estimates.
+
 ## 1.4.3
 
 - Fixed a drawing fault in attached timer sizing. Each timer inherits its host's width while keeping its own height.
